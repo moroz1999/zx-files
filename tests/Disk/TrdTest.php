@@ -10,7 +10,7 @@ class TrdTest extends TestCase
     public function testParsesSampleTrd(): Trd
     {
         $trd = new Trd();
-        $trd->setBinary(file_get_contents(realpath(__DIR__ . '\..\..\samples\size_matters_by_insiders.trd')));
+        $trd->setBinary(file_get_contents(realpath(__DIR__ . '/../../samples/size_matters_by_insiders.trd')));
         $files = $trd->getFiles();
         $this->assertIsArray($files);
         $this->assertCount(8, $files);
@@ -88,7 +88,7 @@ class TrdTest extends TestCase
     public function testParsesSampleTrd2(): Trd
     {
         $trd = new Trd();
-        $trd->setBinary(file_get_contents(realpath(__DIR__ . '\..\..\samples\E96INFO2.TRD')));
+        $trd->setBinary(file_get_contents(realpath(__DIR__ . '/../../samples/E96INFO2.TRD')));
         $files = $trd->getFiles();
         $this->assertIsArray($files);
         $this->assertCount(2, $files);

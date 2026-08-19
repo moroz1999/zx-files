@@ -10,7 +10,7 @@ class TapTest extends TestCase
     public function testParsesSampleTap(): Tap
     {
         $tap = new Tap();
-        $tap->setBinary(file_get_contents(realpath(__DIR__ . '\..\..\samples\AIRWOLF1.TAP')));
+        $tap->setBinary(file_get_contents(realpath(__DIR__ . '/../../samples/AIRWOLF1.TAP')));
         $files = $tap->getFiles();
         $this->assertIsArray($files);
         $this->assertCount(5, $files);
@@ -70,7 +70,7 @@ class TapTest extends TestCase
     public function testParsesSampleTap2(): Tap
     {
         $tap = new Tap();
-        $tap->setBinary(file_get_contents(realpath(__DIR__ . '\..\..\samples\Dragon\'s Lair 2 (Erbe).tap')));
+        $tap->setBinary(file_get_contents(realpath(__DIR__ . '/../../samples/Dragon\'s Lair 2 (Erbe).tap')));
         $files = $tap->getFiles();
         $this->assertIsArray($files);
         $this->assertCount(18, $files);
@@ -212,7 +212,7 @@ class TapTest extends TestCase
     public function testParsesSampleTap3(): Tap
     {
         $tap = new Tap();
-        $tap->setBinary(file_get_contents(realpath(__DIR__ . '\..\..\samples\Rick+Dangerous.tap')));
+        $tap->setBinary(file_get_contents(realpath(__DIR__ . '/../../samples/Rick+Dangerous.tap')));
         $files = $tap->getFiles();
         $this->assertIsArray($files);
         $this->assertCount(4, $files);

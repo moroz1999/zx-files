@@ -1,0 +1,31 @@
+services:
+  php:
+    build:
+      context: ./docker/php
+    container_name: zx-files-php
+    working_dir: /app
+    volumes:
+      - ./:/app
+    environment:
+      - APP_ENV=local
+    entrypoint: ["php"]
+
+  phpunit:
+    build:
+      context: ./docker/php
+    container_name: zx-files-phpunit
+    working_dir: /app
+    volumes:
+      - ./:/app
+    environment:
+      - APP_ENV=local
+    entrypoint: ["vendor/bin/phpunit"]
+    command: ["tests"]
+
+  composer:
+    image: composer:2
+    container_name: zx-files-composer
+    working_dir: /app
+    volumes:
+      - ./:/app
+    entrypoint: ["composer"]

@@ -10,7 +10,7 @@ class TzxTest extends TestCase
     public function testParsesSampleTzx(): Tzx
     {
         $tzx = new Tzx();
-        $tzx->setBinary(file_get_contents(realpath(__DIR__ . '\..\..\samples\Kokotoni Wilf.tzx')));
+        $tzx->setBinary(file_get_contents(realpath(__DIR__ . '/../../samples/Kokotoni Wilf.tzx')));
         $files = $tzx->getFiles();
         $this->assertIsArray($files);
         $this->assertCount(5, $files);
@@ -71,7 +71,7 @@ class TzxTest extends TestCase
     public function testParsesSampleTzx2(): Tzx
     {
         $tzx = new Tzx();
-        $tzx->setBinary(file_get_contents(realpath(__DIR__ . '\..\..\samples\AticAtac.tzx')));
+        $tzx->setBinary(file_get_contents(realpath(__DIR__ . '/../../samples/AticAtac.tzx')));
         $files = $tzx->getFiles();
         $this->assertIsArray($files);
         $this->assertCount(6, $files);

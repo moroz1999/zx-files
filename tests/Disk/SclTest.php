@@ -10,7 +10,7 @@ class SclTest extends TestCase
     public function testParsesSampleScl(): Scl
     {
         $scl = new Scl();
-        $scl->setBinary(file_get_contents(realpath(__DIR__ . '\..\..\samples\b2bf.scl')));
+        $scl->setBinary(file_get_contents(realpath(__DIR__ . '/../../samples/b2bf.scl')));
         $files = $scl->getFiles();
         $this->assertIsArray($files);
         $this->assertEquals(3, count($files));
