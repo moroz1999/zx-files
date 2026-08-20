@@ -4,92 +4,151 @@ Implementation details for the ZX-Files library. Domain concepts are in [domain.
 
 ---
 
-## Component Overview
+## Layers
 
 ```
-Disk (abstract) ──► Trd / Scl ──► Disk\File[]      directory-based containers
-Tape (interface) ─► Tap / Tzx ──► Tape\File[]      block-based containers
-        │                │
-        └── ByteParser ──┴── TapParser             shared byte and block primitives
+Binary ──► BinaryReader ──► format parsers ──► immutable result DTOs
+  bytes      cursor           TrdParser        Disk  + DiskFile[]
+             reads            SclParser        Tape  + TapeFile[]
+                              TapParser
+                              TzxParser
 ```
 
-Every container is a self-contained parser. There is no factory, no registry, and no shared base class between disks and tapes — only the shared traits below.
+Every parser is a stateless service composed of smaller services. There is no shared base
+class and no behavior trait: what used to be inherited is now injected, and each collaborator
+is replaceable in isolation.
+
+Nothing in the library mutates after construction except `BinaryReader`, which is the single
+cursor object a parser walks the container with.
 
 ---
 
-## `ZxFiles\ByteParser` (trait)
+## `ZxFiles\Binary`
 
-The single low-level read primitive, used by every parser and file class. All methods take the whole binary string plus an absolute offset:
-
-- `parseByte($string, $offset)` — one unsigned byte
-- `parseWord($string, $offset)` — little-endian 16-bit
-- `parseDWord($string, $offset)` — little-endian 32-bit
-- `parseWordBigEndian($string, $offset)` — big-endian 16-bit (BASIC line numbers)
-
-Reads outside the string return `0` instead of raising an error. This is what allows the parsers to walk truncated files without guard clauses at every call site.
-
----
-
-## Disk Containers (`ZxFiles\Disk\`)
-
-`Disk` is an abstract base holding the binary, the parsed `File[]`, and the geometry/label metadata (`diskType`, `sides`, `tracks`, `filesNumber`, `freeSectors`, `deletedFiles`, `firstFreeTrack`, `firstFreeSector`). `setBinary()` stores the binary and calls the subclass `parseBinary()`.
-
-`getData($start, $length)` slices container bytes with `getFilesDataOffset()` applied. That offset is the only difference in data addressing between the two disk formats:
-- **TRD**: the image is a raw disk, so the offset is `0` and a file's data starts at `(track * 16 + sector) * 256`.
-- **SCL**: files are stored back-to-back after the catalogue, with no gaps. Track/sector numbers are synthesized while parsing, and `filesDataOffset` compensates for the catalogue length and for the missing first (system) track.
-
-`Disk\File` parses one directory entry (16 bytes for TRD, 14 for SCL — the SCL entry has no track/sector pair). Extension-specific fields are read from the same 9..12 byte range and interpreted according to the extension. Non-printable characters are stripped from names.
+- **`Binary`** — immutable container bytes. Created with `Binary::fromString()` or
+  `Binary::fromFile()`. Reads outside the data return neutral values (`0`, `''`), which is
+  what lets parsers walk truncated files without a guard at every call site.
+- **`BinaryReader`** — cursor over a `Binary`: `readByte()`, `readWord()`, `readTriplet()`,
+  `readDWord()`, `readWordBigEndian()`, `readString()`, `seek()`, `skip()`, `peekByte()`,
+  `hasMore()`. Reads advance the offset even past the end of the data, so a malformed
+  structure can never trap a parser on the same offset twice.
+- **`BinarySlice`** — a region of a `Binary`, resolved lazily by `bytes()`. Files hold a slice
+  instead of a copy, so parsing a 640 KB disk image never duplicates its contents in memory.
 
 ---
 
-## Tape Containers (`ZxFiles\Tape\`)
+## `ZxFiles\Disk`
 
-`Tape` is a minimal interface — `getData($start, $bytes): string` — so a `Tape\File` can pull its contents from whichever container produced it.
+| Class | Role |
+|-------|------|
+| `TrdParser`, `SclParser` | `DiskImageParser` implementations, one per container |
+| `CatalogueEntryReader` | Decodes one catalogue entry; shared by both containers |
+| `CatalogueEntry` | Decoded entry, before it is bound to a position in the container |
+| `DiskGeometry` | Sector arithmetic: byte offsets, sectors per length, total capacity |
+| `DiskPlacement` | Track/sector position, with `advance()` for sequential allocation |
+| `Disk`, `DiskFile` | Immutable result |
+| `DiskType`, `DiskFileType` | Disk geometry code and TR-DOS extension |
+| `Info\*` | Extension-specific part of an entry |
 
-`TapParser` is the trait shared by `Tap` and `Tzx`. It owns the current `$offset`, the binary, and the resulting `File[]`, and provides:
+TRD and SCL entries are identical except for the trailing track/sector pair, so both parsers
+call the same `CatalogueEntryReader` with a different entry length. TRD reads the placement
+from the entry; SCL synthesizes it by advancing `DiskPlacement` file by file, exactly as
+TR-DOS would allocate it, and tracks the data offset alongside.
 
-- `parseBlock()` — reads one length-prefixed block into a `Block` DTO and advances the offset.
-- `getFileHeader()` — decodes a 17-byte header block into a `FileHeader` DTO.
-- `parseBlocks()` — walks the collected blocks and pairs header + data blocks into `Tape\File` objects.
-- `getData()` — the `Tape` interface implementation.
+Instead of six nullable fields for four mutually exclusive extension layouts, each entry
+carries one `Info\DiskFileInfo`: `BasicProgramInfo`, `CodeInfo`, `DataArrayInfo`, or
+`PrintInfo`. An unrecognised extension is read as code, which is what TR-DOS itself assumes.
 
-`Block` is an immutable DTO describing one block: type, owning tape, block start offset, block size, data length, data start offset, checksum. `FileHeader` is an immutable DTO of the decoded 17-byte header.
-
-### Block Recovery Rules
-
-`parseBlock()` is deliberately defensive, because tape dumps are frequently damaged:
-- A declared size of `2` is treated as a broken length and corrected to `4`.
-- A block that claims to be a header but is not exactly 17 data bytes long is reclassified as a data block.
-- A declared size below `3` is not a block at all: zero bytes are consumed until the next non-zero byte, and the skipped region is returned as a data block. The offset always advances, so the parse cannot stall at the end of a corrupt file.
-
-### TAP
-
-`Tap::parseBinary()` loops `parseBlock()` from offset `0` until the end of the binary, then hands the block list to `parseBlocks()`. The TAP format is nothing but consecutive length-prefixed blocks.
-
-### TZX
-
-`Tzx::parseBinary()` first validates the `ZXTape!` signature and reads the major/minor version, then walks the block-id stream. Each id is handled by skipping its fixed or declared length; ids that carry loadable data (`0x10` standard speed, `0x11` turbo speed, `0x14` pure data) skip their timing preamble and then delegate to the same `parseBlock()` used by TAP. Unknown ids are ignored rather than fatal.
-
-### File Assembly
-
-`parseBlocks()` consumes the block list from the front:
-- A 17-byte header block followed by a non-header block produces a typed `Tape\File` with name, length, and type-specific fields from the header.
-- Anything else produces an untyped `Tape\File` named `dataNN`, so custom-loader blocks are still extractable.
-
-`Tape\File::getContents()` slices `dataLength` bytes at `contentOffset` from the owning tape.
+A declared length is trusted only when it agrees with the allocated sectors; otherwise the
+whole allocation is exposed, so a damaged header cannot truncate real data.
 
 ---
 
-## `ZxFiles\BasicFile`
+## `ZxFiles\Tape`
 
-Standalone decoder, independent of any container: feed it the contents of a `B`-type file with `setBinary()`, then read `getStructure()` (line number → text), `getAsText()`, or `getAsHtml()`. `getStructure()` is parsed lazily and cached. Line numbers at or above `32938` mark the end of the program area (start of variables) and stop the walk.
+| Class | Role |
+|-------|------|
+| `TapParser`, `TzxParser` | `TapeImageParser` implementations, one per container |
+| `TapeBlockReader` | Reads one length prefixed block, including damaged input recovery |
+| `TapeHeaderReader` | Decodes the 17 byte ROM header |
+| `TapeFileAssembler` | Pairs header and data blocks into files |
+| `Tape`, `TapeFile`, `TapeBlock`, `TapeHeader` | Immutable results |
+| `TapeBlockLayout`, `TapeBlockType`, `TapeFileType`, `TzxBlockId` | Format vocabulary |
+
+### Block layouts
+
+`TapeBlockLayout` is what makes one block reader serve both containers:
+
+| Layout | Length field | Framing | Used by |
+|--------|--------------|---------|---------|
+| `Standard` | 2 bytes | flag byte + payload + XOR checksum | TAP, TZX `0x10` |
+| `Turbo` | 3 bytes | flag byte + payload + XOR checksum | TZX `0x11` |
+| `PureData` | 3 bytes | none — every byte is payload | TZX `0x14` |
+
+### Recovery rules
+
+`TapeBlockReader` never fails and never stalls:
+- A declared size of `2` is a known corruption of the flag/checksum pair and is read as `4`.
+- A header flag on a payload that is not exactly 17 bytes is reclassified as data.
+- A size below the three byte minimum is not a block: the zero padding that separates damaged
+  blocks is consumed until the next non-zero byte and reported as its own block.
+
+### File assembly
+
+`TapeFileAssembler` walks the block list, pairing a 17 byte header block with the block that
+follows it. It looks ahead instead of consuming, so a header followed by another header does
+not swallow the second one. Blocks that do not fit the ROM scheme are exposed as `dataNN`.
+
+### TZX traversal
+
+`TzxParser` validates the signature, then walks the id stream. `TzxBlockId::dataLayout()`
+answers which blocks carry loadable bytes; `TzxBlockId::preambleSize()` gives the timing bytes
+between the id and the payload. Everything else is skipped by its declared or fixed size.
+An unknown id makes the rest of the stream unreadable, so traversal stops there and keeps
+whatever was collected.
+
+---
+
+## `ZxFiles\Basic`
+
+`BasicProgramParser` decodes the tokenized BASIC program area into a `BasicProgram` of
+`BasicLine` objects, rendered by `toText()` or `toHtml()`. `BasicTokenTable` holds one entry
+per byte value. Embedded binary numbers (marker `0x0E` plus five bytes) are skipped, because
+the ASCII digits before the marker already carry the value. Line numbers at or above
+`32938` mark the variables area and end the program.
+
+---
+
+## `ZxFiles\ContainerReader`
+
+Convenience service for callers that do not know which container they hold: it picks the
+parser by file extension and falls back to signature detection (`SINCLAIR`, `ZXTape!`, then
+the TRD information sector). Returns `Disk|Tape`.
+
+---
+
+## Errors
+
+Parsers are best-effort by design and do not throw on damaged content. They throw only when
+the binary is not the claimed container at all:
+
+| Exception | Cause |
+|-----------|-------|
+| `InvalidContainerException` | Signature mismatch (SCL, TZX) |
+| `UnsupportedContainerException` | `ContainerReader` recognises no format |
+| `UnreadableFileException` | `Binary::fromFile()` cannot read the path |
+
+All of them implement `ZxFilesException`.
 
 ---
 
 ## Adding a Format
 
 1. Put disk formats in `src/Disk/`, tape formats in `src/Tape/`.
-2. Reuse `ByteParser` for all reads, and `TapParser` for anything with ZX-standard tape blocks.
-3. Keep offsets and structure sizes in named class constants.
-4. Add a sample file to `samples/` and a test in `tests/` following the existing pattern (see [testing.md](testing.md)).
-5. Document the layout in `docs/formats/`.
+2. Implement `DiskImageParser` or `TapeImageParser`; inject the readers you reuse through the
+   constructor with a default instance, never through inheritance.
+3. Read bytes only through `BinaryReader`, and keep offsets and structure sizes in typed
+   class constants.
+4. Register the extension in `ContainerReader`.
+5. Add a sample to `samples/` and a test (see [testing.md](testing.md)), then document the
+   layout in `docs/formats/`.

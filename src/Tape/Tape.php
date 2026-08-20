@@ -1,8 +1,33 @@
 <?php
 
+declare(strict_types=1);
+
 namespace ZxFiles\Tape;
 
-interface Tape
+/**
+ * Parsed tape container: the files it holds, and the raw block sequence they were built from.
+ */
+final readonly class Tape
 {
-    public function getData($start = 0, $bytes = null): string;
+    /**
+     * @param list<TapeFile> $files
+     * @param list<TapeBlock> $blocks
+     */
+    public function __construct(
+        public array $files,
+        public array $blocks = [],
+        public ?string $formatVersion = null,
+    ) {
+    }
+
+    public function file(string $fullName): ?TapeFile
+    {
+        foreach ($this->files as $file) {
+            if ($file->fullName() === $fullName) {
+                return $file;
+            }
+        }
+
+        return null;
+    }
 }

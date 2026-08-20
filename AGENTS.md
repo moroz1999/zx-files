@@ -23,7 +23,9 @@ You MUST read the MD files linked in this document which are relevant to the cur
 - Do not run naive recursive searches over the entire repository. Pick the specific directories from the documented project structure that match the task.
 
 ### Parsers
-- Never break the public contract of a container class: `setBinary()` then `getFiles()`, with lazy slicing of contents.
+- The public contract of every container is the same: a parser turns a `Binary` into an
+  immutable `Disk` or `Tape`, with file contents kept as a lazy `BinarySlice`.
+- Share logic by injecting a service, never by extending a base class or using a trait.
 - A parser must never fail on damaged input and must never loop endlessly. Both are regressions, and both have happened before.
 - Any change to parsing logic requires a sample-based test — see [docs/testing.md](docs/testing.md).
 
@@ -42,7 +44,7 @@ Read ONLY the documents relevant to your task.
 - **[docs/formats/tzx.md](docs/formats/tzx.md)** — TZX tape image layout and block ids
 
 ### Backend (PHP)
-- **[docs/php.md](docs/php.md)** — PHP coding standards, SOLID, immutability, type safety, binary parsing rules
+- **[docs/php.md](docs/php.md)** — PHP 8.5 standards, composition over inheritance, immutability, type safety, binary parsing rules
 
 ### Tooling
 - **[docs/testing.md](docs/testing.md)** — PHPUnit setup and sample-based test pattern
@@ -56,4 +58,7 @@ docker compose run --rm composer install
 
 # Tests
 docker compose run --rm phpunit
+
+# One test file
+docker compose run --rm phpunit tests/Tape/TzxParserTest.php
 ```

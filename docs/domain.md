@@ -10,12 +10,25 @@ See [architecture.md](architecture.md) for implementation details.
 
 | Container | Kind | Class | Doc |
 |-----------|------|-------|-----|
-| TRD | Disk image (TR-DOS) | `ZxFiles\Disk\Trd` | [trd.md](formats/trd.md) |
-| SCL | Disk archive (TR-DOS) | `ZxFiles\Disk\Scl` | [scl.md](formats/scl.md) |
-| TAP | Tape image | `ZxFiles\Tape\Tap` | [tap.md](formats/tap.md) |
-| TZX | Tape image | `ZxFiles\Tape\Tzx` | [tzx.md](formats/tzx.md) |
+| TRD | Disk image (TR-DOS) | `ZxFiles\Disk\TrdParser` | [trd.md](formats/trd.md) |
+| SCL | Disk archive (TR-DOS) | `ZxFiles\Disk\SclParser` | [scl.md](formats/scl.md) |
+| TAP | Tape image | `ZxFiles\Tape\TapParser` | [tap.md](formats/tap.md) |
+| TZX | Tape image | `ZxFiles\Tape\TzxParser` | [tzx.md](formats/tzx.md) |
 
-All containers follow the same usage contract: create the object, feed it the whole binary with `setBinary()`, then read `getFiles()`. Each returned file exposes its metadata and `getContents()`, which slices the raw bytes out of the container binary. Nothing is decoded eagerly beyond the directory or block structure.
+All containers follow the same usage contract: a parser turns a `Binary` into an immutable
+`Disk` or `Tape`.
+
+```php
+$disk = (new TrdParser())->parse(Binary::fromFile('demo.trd'));
+foreach ($disk->files as $file) {
+    echo $file->fullName(), ' ', $file->dataLength, "\n";
+    file_put_contents($file->fullName(), $file->contents());
+}
+```
+
+`ZxFiles\ContainerReader` picks the parser by extension or signature when the format is not
+known up front. Only the catalogue or block structure is decoded eagerly; file contents stay
+a lazy slice of the container binary until `contents()` is called.
 
 ---
 
@@ -55,7 +68,7 @@ Extensions are derived from the type: BASIC → `B`, code → `C`, everything el
 
 ## BASIC Listings
 
-`ZxFiles\BasicFile` decodes the tokenized ZX Spectrum BASIC format into readable text. Each line is a big-endian line number, a little-endian line length, then tokenized bytes. Bytes `0x00`–`0xFF` map through a token table covering ASCII, block-graphics characters, user-defined graphics (`[A]`–`[U]`), and BASIC keywords. Embedded 5-byte binary number representations (marked by `0x0E`) are skipped, since the ASCII digits preceding them already carry the value.
+`ZxFiles\Basic\BasicProgramParser` decodes the tokenized ZX Spectrum BASIC format into a `BasicProgram` of numbered lines, rendered as text or HTML. Each line is a big-endian line number, a little-endian line length, then tokenized bytes. Bytes `0x00`–`0xFF` map through a token table covering ASCII, block-graphics characters, user-defined graphics (`[A]`–`[U]`), and BASIC keywords. Embedded binary number representations (the `0x0E` marker plus five bytes) are skipped, since the ASCII digits preceding them already carry the value.
 
 Output is available as plain text or as HTML.
 

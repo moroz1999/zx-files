@@ -1,5 +1,9 @@
 # PHP
 
+The library targets **PHP 8.5** and uses its type system fully: readonly classes, enums,
+typed class constants, `#[\Override]`, and `#[\NoDiscard]` on calls whose result is the
+whole point of making them.
+
 ## Core Principles
 - Use rules of SOLID principles.
 - Use strict mode.
@@ -9,10 +13,26 @@
 - Use typed constants (e.g., `public const int SECTOR_LENGTH = 256;`).
 - Place constants and properties at the beginning of the class, before any methods.
 
+## Composition over Inheritance
+- Do NOT introduce abstract base classes to share behavior between parsers, and do NOT use
+  traits to inject methods. Both hide the real dependency graph. Inject a collaborator
+  through the constructor instead, with a default instance (`= new TapeBlockReader()`) so
+  the simple call site stays a one-liner.
+- A class that varies by format implements an interface (`DiskImageParser`,
+  `TapeImageParser`), it does not extend a sibling.
+- Shared byte-level access belongs to `BinaryReader`, shared entry decoding to a reader
+  service. If two parsers need the same logic, extract a service, never a parent.
+- Mark every implementation `final readonly` unless it owns a cursor or other mutable state.
+
 ## Immutability and Type Safety
 - DTOs must be 100% immutable. Use `readonly class` and constructor property promotion.
 - Services and other stateless classes should be marked as `readonly class` if all their properties are immutable (e.g., dependencies injected via constructor). When a class is `readonly`, individual `readonly` modifiers on properties are redundant and should be omitted.
-- Every property, parameter, and return value must carry a native type. `@return mixed` docblocks on plain getters are legacy and must be replaced with real types when the surrounding code is touched.
+- Every property, parameter, and return value must carry a native type. `@return mixed` is never acceptable.
+- Result objects expose public readonly properties, not getters. Add a method only when the
+  value is derived (`fullName()`) or resolved lazily (`contents()`). Hooked properties cannot
+  live in a `readonly class`, so derived values stay methods.
+- Prefer a small typed sub-object over a row of mutually exclusive nullable fields. Four
+  extension layouts became four `Info\DiskFileInfo` implementations instead of six nullables.
 
 ## Coding Style
 - Methods must follow SRP: each method does one thing. Extract private methods if a method handles multiple concerns or becomes hard to read at a glance.
@@ -31,7 +51,7 @@
 - Do NOT use `const array` for a closed set of allowed string/int values (e.g., file types, disk types, block types). Use a backed `enum` instead — it provides type safety, exhaustiveness checks, and eliminates `in_array` validation boilerplate.
 
 ## Binary Parsing
-- All byte-level reads go through the shared `ByteParser` trait. Do NOT re-implement `ord()`/`substr()` arithmetic in individual parsers.
+- All byte-level reads go through `BinaryReader`. Do NOT re-implement `ord()`/`substr()` arithmetic in individual parsers.
 - Parsers must survive damaged input: never assume a length field, offset, or block chain is valid. Reads past the end of the binary return neutral values instead of throwing.
 - Every loop over blocks, sectors, or files must advance the offset unconditionally, so a malformed structure cannot produce an endless loop.
 - Do not throw on unknown block types or unexpected identifiers — skip the unparseable region and continue, so one broken block does not lose the rest of the file.

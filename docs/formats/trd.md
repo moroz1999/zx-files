@@ -24,7 +24,7 @@ The catalogue ends at the first entry whose first byte is `0x00`.
 | `+228` | 1 | Number of files |
 | `+229` | 2 | Free sectors |
 | `+244` | 1 | Number of deleted files |
-| `+245` | … | Disk label |
+| `+245` | 8 | Disk label |
 
 Disk type: `22` = 80 tracks / 2 sides, `23` = 40/2, `24` = 80/1, `25` = 40/1.
 

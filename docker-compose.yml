@@ -20,7 +20,6 @@ services:
     environment:
       - APP_ENV=local
     entrypoint: ["vendor/bin/phpunit"]
-    command: ["tests"]
 
   composer:
     image: composer:2

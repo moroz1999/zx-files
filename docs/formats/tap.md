@@ -30,5 +30,5 @@ A header block is followed by the data block it describes; the pair becomes one 
 ## Damaged Input
 
 - Block length `2` is treated as a broken value and read as `4`.
-- A `0x00` flag on a block whose data is not exactly 17 bytes long is reclassified as data.
+- A `0x00` flag on a payload that is not exactly 17 bytes long is reclassified as data.
 - A block length below `3` is not a block: zero padding is consumed until the next non-zero byte and returned as a data block, guaranteeing forward progress.

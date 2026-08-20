@@ -7,7 +7,7 @@ Local PHP toolchain, so nothing has to be installed on the host. Defined by `doc
 | Service | Purpose |
 |---------|---------|
 | `php` | PHP 8.5 CLI with Xdebug — entrypoint is `php` |
-| `phpunit` | Same image, entrypoint `vendor/bin/phpunit`, default argument `tests` |
+| `phpunit` | Same image, entrypoint `vendor/bin/phpunit`, driven by `phpunit.xml.dist` |
 | `composer` | Official `composer:2` image, entrypoint `composer` |
 
 The project directory is mounted at `/app` in every service, so edits on the host take effect immediately without rebuilding.
@@ -25,10 +25,10 @@ docker compose run --rm composer install
 docker compose run --rm phpunit
 
 # Run a single test file
-docker compose run --rm phpunit tests/Tape/TzxTest.php
+docker compose run --rm phpunit tests/Tape/TzxParserTest.php
 
 # Run an example script
-docker compose run --rm php example/tap.php
+docker compose run --rm php example/extract.php samples/b2bf.scl
 
 # Interactive shell
 docker compose run --rm --entrypoint bash php
