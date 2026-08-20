@@ -11,7 +11,7 @@ the suite.
 docker compose run --rm phpunit
 
 # A single file
-docker compose run --rm phpunit tests/Tape/TzxParserTest.php
+docker compose run --rm phpunit tests/ZxSpectrum/Tape/TzxParserTest.php
 
 # Locally
 composer test
@@ -43,3 +43,5 @@ methods are `public static` and return rows keyed by parameter name.
   that happens to fail is noise; one that happens to pass is a silent lie.
 - Damaged-input behavior belongs in unit tests on the reader (`TapeBlockReaderTest`), not
   only in end-to-end sample tests.
+- A parser test asserts what the parser exposes: files, sizes, contents. Geometry is internal
+  and is covered by `tests/Media/`, not through a container.

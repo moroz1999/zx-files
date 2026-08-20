@@ -2,7 +2,7 @@
 
 TR-DOS disk archive. Unlike TRD it is not a disk dump: only real files are stored, packed back-to-back with no free space and no disk information sector.
 
-Parser: `ZxFiles\Disk\Scl`.
+Parser: `ZxFiles\ZxSpectrum\TrDos\SclParser`.
 
 ## Layout
 

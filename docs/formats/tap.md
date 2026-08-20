@@ -2,7 +2,7 @@
 
 Tape image storing the byte stream the ZX Spectrum ROM would have read from tape, with all timing information discarded.
 
-Parser: `ZxFiles\Tape\Tap`.
+Parser: `ZxFiles\ZxSpectrum\Tape\TapParser`.
 
 ## Layout
 

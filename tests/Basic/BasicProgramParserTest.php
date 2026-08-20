@@ -8,8 +8,8 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use ZxFiles\Basic\BasicProgramParser;
 use ZxFiles\Binary\Binary;
-use ZxFiles\Disk\SclParser;
-use ZxFiles\Tape\TapParser;
+use ZxFiles\ZxSpectrum\TrDos\SclParser;
+use ZxFiles\ZxSpectrum\Tape\TapParser;
 use ZxFiles\Tests\SampleFiles;
 
 #[CoversClass(BasicProgramParser::class)]

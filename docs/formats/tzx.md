@@ -2,7 +2,7 @@
 
 Tape image that preserves timing and structure information, so it can represent custom and turbo loaders that TAP cannot.
 
-Parser: `ZxFiles\Tape\Tzx`.
+Parser: `ZxFiles\ZxSpectrum\Tape\TzxParser`.
 
 ## Header
 

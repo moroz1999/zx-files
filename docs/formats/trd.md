@@ -2,7 +2,7 @@
 
 Raw TR-DOS floppy disk image. The file is a byte-for-byte dump of the disk surface: 256-byte sectors, 16 sectors per track.
 
-Parser: `ZxFiles\Disk\Trd`.
+Parser: `ZxFiles\ZxSpectrum\TrDos\TrdParser`.
 
 ## Layout
 

@@ -8,27 +8,44 @@ See [architecture.md](architecture.md) for implementation details.
 
 ## Containers
 
-| Container | Kind | Class | Doc |
-|-----------|------|-------|-----|
-| TRD | Disk image (TR-DOS) | `ZxFiles\Disk\TrdParser` | [trd.md](formats/trd.md) |
-| SCL | Disk archive (TR-DOS) | `ZxFiles\Disk\SclParser` | [scl.md](formats/scl.md) |
-| TAP | Tape image | `ZxFiles\Tape\TapParser` | [tap.md](formats/tap.md) |
-| TZX | Tape image | `ZxFiles\Tape\TzxParser` | [tzx.md](formats/tzx.md) |
+| Container | Kind | System | Parser | Doc |
+|-----------|------|--------|--------|-----|
+| TRD | Disk image | TR-DOS | `ZxSpectrum\TrDos\TrdParser` | [trd.md](formats/trd.md) |
+| SCL | Disk archive | TR-DOS | `ZxSpectrum\TrDos\SclParser` | [scl.md](formats/scl.md) |
+| TAP | Tape image | ZX ROM tape | `ZxSpectrum\Tape\TapParser` | [tap.md](formats/tap.md) |
+| TZX | Tape image | ZX ROM tape | `ZxSpectrum\Tape\TzxParser` | [tzx.md](formats/tzx.md) |
+| DSK | Disk image | +3DOS or AMSDOS (CP/M) | `ZxSpectrum\Plus3Dos\DskParser` | [dsk.md](formats/dsk.md) |
+| FDI | Disk image | any — IS-DOS here | `Media\FdiImageReader` + a file system | [fdi.md](formats/fdi.md) |
+| UDI | Disk image | any — IS-DOS here | `Media\UdiImageReader` + a file system | [udi.md](formats/udi.md) |
+| TAR | Archive | none — paths of its own | `Archive\Tar\TarParser` | [tar.md](formats/tar.md) |
+
+FDI and UDI are the odd ones in that table: they describe a physical floppy and say nothing
+about what is recorded on it. The file system inside is detected separately — see
+[isdos.md](formats/isdos.md) for the one supported so far.
 
 All containers follow the same usage contract: a parser turns a `Binary` into an immutable
 `Disk` or `Tape`.
 
 ```php
-$disk = (new TrdParser())->parse(Binary::fromFile('demo.trd'));
-foreach ($disk->files as $file) {
-    echo $file->fullName(), ' ', $file->dataLength, "\n";
-    file_put_contents($file->fullName(), $file->contents());
+$volume = (new TrdParser())->parse(Binary::fromFile('demo.trd'));
+foreach ($volume->files() as $file) {
+    echo $file->fullName, ' ', $file->size, "\n";
+    file_put_contents($file->fullName, $file->contents());
 }
 ```
 
-`ZxFiles\ContainerReader` picks the parser by extension or signature when the format is not
-known up front. Only the catalogue or block structure is decoded eagerly; file contents stay
-a lazy slice of the container binary until `contents()` is called.
+Every parser returns a `FileContainer`: a `root` directory holding files, plus whatever the
+system itself records. Flat systems — TR-DOS, +3DOS and the tapes — put everything in the
+root; containers that store paths, such as TAR, nest, and the traversal is the same either
+way.
+
+`ZxFiles\Detection\ContainerReader` recognises the container when the format is not known up
+front and reports what it found — platform, system, format, and how sure it is. Only the
+catalogue or block structure is decoded eagerly; file contents stay a lazy slice of the
+container binary until `contents()` is called.
+
+Track and sector numbers never appear in a result. Geometry is internal to the parsers and
+exists only to locate the bytes of a file.
 
 ---
 
@@ -46,6 +63,29 @@ A TR-DOS file is identified by an 8-character name plus a single-character exten
 Files are stored as whole 256-byte sectors, 16 sectors per track. A file's data length is its declared length when that matches the allocated sectors, otherwise the full allocated sector span is used — damaged headers must not truncate real data.
 
 Deleted files keep their directory entry with the first name byte replaced by `0x01`; they remain readable and are marked as deleted.
+
+---
+
+## +3DOS Files
+
++3DOS stores files in a CP/M 2.2 file system. A file is named 8.3, belongs to a user area
+0–15, and is allocated in whole 128 byte records, so its stored length is rounded up from
+the real one. Files saved by +3DOS itself carry a 128 byte header declaring the true length,
+the file type — program, number array, character array, code — and the load parameters; the
+same four types the tape headers use. Files written by CP/M programs carry no header.
+
+User area 0 is the root; other user areas appear as directories named after the area.
+
+---
+
+## IS-DOS Files
+
+IS-DOS addresses a device as 256 byte blocks and nests its catalogues up to six levels deep,
+which makes it the only disk system here with real directories. A file is named 8.3, carries
+a default load address, a date and a time, and lives either in one run of blocks or in
+several, joined through a segment table. Its status register holds the usual protections
+plus the two bits that decide how it is read at all: file or directory, segmented or
+continuous.
 
 ---
 

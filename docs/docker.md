@@ -25,7 +25,7 @@ docker compose run --rm composer install
 docker compose run --rm phpunit
 
 # Run a single test file
-docker compose run --rm phpunit tests/Tape/TzxParserTest.php
+docker compose run --rm phpunit tests/ZxSpectrum/Tape/TzxParserTest.php
 
 # Run an example script
 docker compose run --rm php example/extract.php samples/b2bf.scl

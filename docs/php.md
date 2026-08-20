@@ -13,6 +13,15 @@ whole point of making them.
 - Use typed constants (e.g., `public const int SECTOR_LENGTH = 256;`).
 - Place constants and properties at the beginning of the class, before any methods.
 
+## Namespaces
+- Parsers live under `<Platform>\<System>\`, e.g. `ZxFiles\ZxSpectrum\TrDos\`. One namespace
+  per system, named after what a user would call it.
+- Anything shared across platforms or systems — byte access, media decoding, a CP/M
+  directory engine — gets its own namespace and is injected into the parsers that need it.
+  Never duplicate it per platform, and never reach for a base class to share it.
+- Media layout is internal. Tracks, sectors and geometry must not appear in any type a
+  parser returns.
+
 ## Composition over Inheritance
 - Do NOT introduce abstract base classes to share behavior between parsers, and do NOT use
   traits to inject methods. Both hide the real dependency graph. Inject a collaborator
@@ -28,9 +37,10 @@ whole point of making them.
 - DTOs must be 100% immutable. Use `readonly class` and constructor property promotion.
 - Services and other stateless classes should be marked as `readonly class` if all their properties are immutable (e.g., dependencies injected via constructor). When a class is `readonly`, individual `readonly` modifiers on properties are redundant and should be omitted.
 - Every property, parameter, and return value must carry a native type. `@return mixed` is never acceptable.
-- Result objects expose public readonly properties, not getters. Add a method only when the
-  value is derived (`fullName()`) or resolved lazily (`contents()`). Hooked properties cannot
-  live in a `readonly class`, so derived values stay methods.
+- Result objects expose public readonly properties, not getters, and interfaces declare them
+  as interface properties (`public string $fullName { get; }`). Hooked properties cannot live
+  in a `readonly class`, so a derived value is a plain property computed in the constructor.
+  Methods are for values that are resolved lazily, such as `contents()`.
 - Prefer a small typed sub-object over a row of mutually exclusive nullable fields. Four
   extension layouts became four `Info\DiskFileInfo` implementations instead of six nullables.
 
@@ -55,6 +65,13 @@ whole point of making them.
 - Parsers must survive damaged input: never assume a length field, offset, or block chain is valid. Reads past the end of the binary return neutral values instead of throwing.
 - Every loop over blocks, sectors, or files must advance the offset unconditionally, so a malformed structure cannot produce an endless loop.
 - Do not throw on unknown block types or unexpected identifiers — skip the unparseable region and continue, so one broken block does not lose the rest of the file.
+
+## Text
+- Never decode text implicitly. Names and file contents are exposed as stored; conversion to
+  UTF-8 goes through `Text\TextDecoder` and is the caller's decision, because the character
+  set belongs to the disk, not to the format.
+- A lookup — `Directory::file()`, `find()` — always matches on the raw name. Converted names
+  are for display only.
 
 ## Post-Task Checklist
 - After finishing work on any PHP files, request IDE diagnostics (errors, warnings, notices) for all modified files via the MCP IDE tool and fix all reported issues in added code before considering the task done.

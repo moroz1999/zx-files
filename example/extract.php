@@ -2,8 +2,9 @@
 
 declare(strict_types=1);
 
-use ZxFiles\ContainerReader;
-use ZxFiles\Disk\Disk;
+use ZxFiles\Detection\ContainerReader;
+use ZxFiles\Directory;
+use ZxFiles\File;
 
 require __DIR__ . '/../vendor/autoload.php';
 
@@ -13,10 +14,25 @@ if (!is_dir($target)) {
     mkdir($target);
 }
 
-$container = (new ContainerReader())->readFile($source);
+$detected = (new ContainerReader())->readFile($source);
 
-printf("%s: %s, %d file(s)\n", basename($source), $container instanceof Disk ? 'disk' : 'tape', count($container->files));
-foreach ($container->files as $file) {
-    printf("  %-14s %7d bytes\n", $file->fullName(), $file->dataLength);
-    file_put_contents($target . '/' . $file->fullName(), $file->contents());
-}
+printf(
+    "%s\n  %s (%s)\n  %s%d file(s)\n",
+    basename($source),
+    $detected->describe(),
+    $detected->confidence->name,
+    $detected->label() === '' ? '' : $detected->label() . ', ',
+    count($detected->files()),
+);
+
+$walk = static function (Directory $directory, string $indent) use (&$walk, $target): void {
+    foreach ($directory->files as $file) {
+        printf("%s%-14s %7d bytes%s\n", $indent, $file->fullName, $file->size, $file->isDeleted ? ' (deleted)' : '');
+        file_put_contents($target . '/' . $file->fullName, $file->contents());
+    }
+    foreach ($directory->directories as $child) {
+        printf("%s%s/\n", $indent, $child->name);
+        $walk($child, $indent . '  ');
+    }
+};
+$walk($detected->root(), '  ');
