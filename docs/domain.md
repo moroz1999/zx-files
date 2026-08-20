@@ -17,6 +17,7 @@ See [architecture.md](architecture.md) for implementation details.
 | DSK | Disk image | +3DOS or AMSDOS (CP/M) | `ZxSpectrum\Plus3Dos\DskParser` | [dsk.md](formats/dsk.md) |
 | FDI | Disk image | any — IS-DOS here | `Media\FdiImageReader` + a file system | [fdi.md](formats/fdi.md) |
 | UDI | Disk image | any — IS-DOS here | `Media\UdiImageReader` + a file system | [udi.md](formats/udi.md) |
+| OPD | Disk image | Opus DOS | `ZxSpectrum\OpusDos\OpdParser` | [opd.md](formats/opd.md) |
 | TAR | Archive | none — paths of its own | `Archive\Tar\TarParser` | [tar.md](formats/tar.md) |
 
 FDI and UDI are the odd ones in that table: they describe a physical floppy and say nothing
@@ -86,6 +87,17 @@ a default load address, a date and a time, and lives either in one run of blocks
 several, joined through a segment table. Its status register holds the usual protections
 plus the two bits that decide how it is read at all: file or directory, segmented or
 continuous.
+
+---
+
+## Opus DOS Files
+
+Opus Discovery has a file system of its own: a flat catalogue of ten byte names, files in
+contiguous runs of blocks, no allocation map and no deleted entries — removing a file removes
+its record and the remaining ones shift up, so free space is whatever the runs do not cover.
+
+The catalogue holds no file type. A file saved from BASIC starts with the same seven bytes
+of ZX Spectrum header the tapes use, minus the name; files written as streams have none.
 
 ---
 

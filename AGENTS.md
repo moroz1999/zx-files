@@ -58,6 +58,7 @@ Read ONLY the documents relevant to your task.
 - **[docs/formats/fdi.md](docs/formats/fdi.md)** — FDI disk image, sector level layout
 - **[docs/formats/udi.md](docs/formats/udi.md)** — UDI disk image, raw tracks and protections
 - **[docs/formats/isdos.md](docs/formats/isdos.md)** — IS-DOS blocks, catalogues, segments
+- **[docs/formats/opd.md](docs/formats/opd.md)** — Opus Discovery image and catalogue
 
 ### Backend (PHP)
 - **[docs/php.md](docs/php.md)** — PHP 8.5 standards, composition over inheritance, immutability, type safety, binary parsing rules

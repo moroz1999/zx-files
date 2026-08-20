@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace ZxFiles\ZxSpectrum\Tape;
 
+use ZxFiles\ZxSpectrum\SpectrumFileType;
 use Override;
 use ZxFiles\Binary\ByteSource;
 use ZxFiles\File;
@@ -16,7 +17,7 @@ final readonly class TapeFile implements File
 
     public function __construct(
         public string $name,
-        public ?TapeFileType $type,
+        public ?SpectrumFileType $type,
         public int $size,
         public ?int $autoStartLine,
         public ?int $variableAreaStart,

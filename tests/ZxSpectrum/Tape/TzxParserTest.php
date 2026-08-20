@@ -10,7 +10,7 @@ use PHPUnit\Framework\TestCase;
 use ZxFiles\Binary\Binary;
 use ZxFiles\Exception\InvalidContainerException;
 use ZxFiles\ZxSpectrum\Tape\TapeBlockLayout;
-use ZxFiles\ZxSpectrum\Tape\TapeFileType;
+use ZxFiles\ZxSpectrum\SpectrumFileType;
 use ZxFiles\ZxSpectrum\Tape\TzxParser;
 use ZxFiles\Tests\SampleFiles;
 
@@ -85,8 +85,8 @@ final class TzxParserTest extends TestCase
         $tape = (new TzxParser())->parse(SampleFiles::binary('Kokotoni Wilf.tzx'));
 
         self::assertSame('1.00', $tape->formatVersion);
-        self::assertSame(TapeFileType::Program, $tape->files()[0]->type);
-        self::assertSame(TapeFileType::Code, $tape->file('load.C')?->type);
+        self::assertSame(SpectrumFileType::Program, $tape->files()[0]->type);
+        self::assertSame(SpectrumFileType::Code, $tape->file('load.C')?->type);
         self::assertSame(65100, $tape->file('load.C')?->startAddress);
     }
 

@@ -34,6 +34,7 @@ its own namespace and is **injected**, never inherited.
 | `ZxFiles\ZxSpectrum\TrDos\` | TRD and SCL parsers, catalogue reading, TR-DOS file model |
 | `ZxFiles\ZxSpectrum\Plus3Dos\` | DSK parser, +3DOS disk specification and file headers |
 | `ZxFiles\ZxSpectrum\IsDos\` | IS-DOS file system: boot block, block device, catalogues, segments |
+| `ZxFiles\ZxSpectrum\OpusDos\` | Opus Discovery: OPD images and their catalogue |
 | `ZxFiles\ZxSpectrum\Tape\` | TAP and TZX parsers, block reading, tape file model |
 | `ZxFiles\Archive\Tar\` | TAR archive parser |
 | `ZxFiles\Detection\` | `ContainerReader`, `Detection`, `DetectedContainer`, `Confidence` |
@@ -242,6 +243,22 @@ reached the same way through the entry in its parent. Files are continuous or se
 `IsDosFileData` resolves either kind lazily.
 
 See [formats/isdos.md](formats/isdos.md) for the layouts.
+
+---
+
+## `ZxFiles\ZxSpectrum\OpusDos`
+
+The simplest disk system here, and a useful contrast: a flat catalogue of contiguous extents
+with no allocation map at all. `OpdParser` reads the image directly — an OPD is a plain
+sector dump, so it needs no media layer — and the only subtlety is that Opus numbers blocks
+from zero starting at the *second* sector.
+
+Files carry the ZX Spectrum SAVE header, which `SpectrumFileHeader` reads only when its
+declared length agrees with the catalogue: a file written as a stream has no header, and
+stripping seven bytes off it would corrupt it.
+
+`SpectrumFileType` lives one level up, in `ZxFiles\ZxSpectrum\`, because the tapes, +3DOS
+and Opus all use the same four types.
 
 ---
 

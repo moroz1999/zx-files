@@ -17,6 +17,7 @@ enum ContainerFormat: string
     case Tar = 'tar';
     case Fdi = 'fdi';
     case Udi = 'udi';
+    case Opd = 'opd';
 
     public function label(): string
     {
@@ -29,11 +30,27 @@ enum ContainerFormat: string
             self::Tar => 'TAR archive',
             self::Fdi => 'FDI disk image',
             self::Udi => 'UDI disk image',
+            self::Opd => 'OPD disk image',
         };
     }
 
     public function extension(): string
     {
         return $this->value;
+    }
+
+    /**
+     * Recognises a file name extension, including the alternatives a format is also known by.
+     */
+    public static function fromExtension(string $extension): ?self
+    {
+        $extension = strtolower($extension);
+
+        return self::tryFrom($extension) ?? match ($extension) {
+            // Opus images are published under either name.
+            'opu' => self::Opd,
+            'edsk' => self::Dsk,
+            default => null,
+        };
     }
 }

@@ -14,6 +14,7 @@ use ZxFiles\System;
 use ZxFiles\Media\FdiImageReader;
 use ZxFiles\Media\UdiImageReader;
 use ZxFiles\ZxSpectrum\IsDos\IsDosFileSystem;
+use ZxFiles\ZxSpectrum\OpusDos\OpdParser;
 use ZxFiles\ZxSpectrum\Plus3Dos\DskParser;
 use ZxFiles\ZxSpectrum\Tape\TapParser;
 use ZxFiles\ZxSpectrum\Tape\TzxParser;
@@ -46,6 +47,7 @@ final readonly class ContainerReader
             new SclParser(),
             new TzxParser(),
             new TarParser(),
+            new OpdParser(),
             new DskParser(),
             new DiskImageParser(new FdiImageReader(), $fileSystems, ContainerFormat::Fdi),
             new DiskImageParser(new UdiImageReader(), $fileSystems, ContainerFormat::Udi),
@@ -120,6 +122,6 @@ final readonly class ContainerReader
 
     private function formatHint(string $path): ?ContainerFormat
     {
-        return ContainerFormat::tryFrom(strtolower(pathinfo($path, PATHINFO_EXTENSION)));
+        return ContainerFormat::fromExtension(pathinfo($path, PATHINFO_EXTENSION));
     }
 }

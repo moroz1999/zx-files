@@ -17,7 +17,7 @@ use ZxFiles\Tests\SampleFiles;
 use ZxFiles\ZxSpectrum\Plus3Dos\DiskSpecification;
 use ZxFiles\ZxSpectrum\Plus3Dos\DskParser;
 use ZxFiles\ZxSpectrum\Plus3Dos\Plus3DosFile;
-use ZxFiles\ZxSpectrum\Plus3Dos\Plus3DosFileType;
+use ZxFiles\ZxSpectrum\SpectrumFileType;
 use ZxFiles\ZxSpectrum\Plus3Dos\Plus3DosHeader;
 
 #[CoversClass(DskParser::class)]
@@ -53,7 +53,7 @@ final class DskParserTest extends TestCase
         int $size,
         string $md5,
         int $payloadLength,
-        Plus3DosFileType $type,
+        SpectrumFileType $type,
     ): void {
         $file = (new DskParser())->parse(SampleFiles::binary(self::SAMPLE))->files()[$index];
 
@@ -65,18 +65,18 @@ final class DskParserTest extends TestCase
     }
 
     /**
-     * @return list<array{index: int, fullName: string, size: int, md5: string, payloadLength: int, type: Plus3DosFileType}>
+     * @return list<array{index: int, fullName: string, size: int, md5: string, payloadLength: int, type: SpectrumFileType}>
      */
     public static function diskFiles(): array
     {
         return [
-            ['index' => 0, 'fullName' => '00GAMES1.000', 'size' => 128, 'md5' => 'eacf07ab9810845cf956c3b513ff6b6d', 'payloadLength' => 0, 'type' => Plus3DosFileType::Program],
-            ['index' => 16, 'fullName' => 'ARKANOID.BAS', 'size' => 256, 'md5' => 'a71d4f9463b1659609f581b7d2eda413', 'payloadLength' => 98, 'type' => Plus3DosFileType::Program],
-            ['index' => 34, 'fullName' => 'BIONIC.BAS', 'size' => 1024, 'md5' => 'd77c07e29f7fc27e4c6b0d90947adc4e', 'payloadLength' => 770, 'type' => Plus3DosFileType::Program],
+            ['index' => 0, 'fullName' => '00GAMES1.000', 'size' => 128, 'md5' => 'eacf07ab9810845cf956c3b513ff6b6d', 'payloadLength' => 0, 'type' => SpectrumFileType::Program],
+            ['index' => 16, 'fullName' => 'ARKANOID.BAS', 'size' => 256, 'md5' => 'a71d4f9463b1659609f581b7d2eda413', 'payloadLength' => 98, 'type' => SpectrumFileType::Program],
+            ['index' => 34, 'fullName' => 'BIONIC.BAS', 'size' => 1024, 'md5' => 'd77c07e29f7fc27e4c6b0d90947adc4e', 'payloadLength' => 770, 'type' => SpectrumFileType::Program],
             // Files past 16 KB span several directory entries and must be joined in extent order.
-            ['index' => 10, 'fullName' => 'APB_3', 'size' => 33024, 'md5' => 'cb743dd5884c4ee46c3de49830dc80d4', 'payloadLength' => 32886, 'type' => Plus3DosFileType::Code],
-            ['index' => 37, 'fullName' => 'BIONIC_3', 'size' => 38912, 'md5' => '39f99271ba341e6f703187cbadf8a9bc', 'payloadLength' => 38709, 'type' => Plus3DosFileType::Code],
-            ['index' => 49, 'fullName' => 'SHIPS_2', 'size' => 29824, 'md5' => '9971b8272d52ae56d9a7e306f97aabcb', 'payloadLength' => 29570, 'type' => Plus3DosFileType::Code],
+            ['index' => 10, 'fullName' => 'APB_3', 'size' => 33024, 'md5' => 'cb743dd5884c4ee46c3de49830dc80d4', 'payloadLength' => 32886, 'type' => SpectrumFileType::Code],
+            ['index' => 37, 'fullName' => 'BIONIC_3', 'size' => 38912, 'md5' => '39f99271ba341e6f703187cbadf8a9bc', 'payloadLength' => 38709, 'type' => SpectrumFileType::Code],
+            ['index' => 49, 'fullName' => 'SHIPS_2', 'size' => 29824, 'md5' => '9971b8272d52ae56d9a7e306f97aabcb', 'payloadLength' => 29570, 'type' => SpectrumFileType::Code],
         ];
     }
 

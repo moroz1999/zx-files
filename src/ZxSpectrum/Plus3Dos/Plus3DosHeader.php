@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace ZxFiles\ZxSpectrum\Plus3Dos;
 
 use ZxFiles\Binary\Binary;
+use ZxFiles\ZxSpectrum\SpectrumFileType;
 
 /**
  * The 128 byte header +3DOS puts in front of a file it saved itself. Files written by CP/M
@@ -16,7 +17,7 @@ final readonly class Plus3DosHeader
     public const string SIGNATURE = 'PLUS3DOS';
 
     public function __construct(
-        public Plus3DosFileType $type,
+        public ?SpectrumFileType $type,
         /** Length of the file including this header, as the header declares it. */
         public int $declaredLength,
         public int $dataLength,
@@ -37,7 +38,7 @@ final readonly class Plus3DosHeader
         $reader = $binary->reader($offset + 9);
 
         return new self(
-            type: Plus3DosFileType::tryFrom($binary->byteAt($offset + 15)) ?? Plus3DosFileType::Unknown,
+            type: SpectrumFileType::tryFrom($binary->byteAt($offset + 15)),
             issue: $reader->readByte(),
             version: $reader->readByte(),
             declaredLength: $reader->readDWord(),
@@ -61,12 +62,12 @@ final readonly class Plus3DosHeader
     /** Start address for code, auto-start line for a program. */
     public function startAddress(): ?int
     {
-        return $this->type === Plus3DosFileType::Code ? $this->firstParameter : null;
+        return $this->type === SpectrumFileType::Code ? $this->firstParameter : null;
     }
 
     public function autoStartLine(): ?int
     {
-        return $this->type === Plus3DosFileType::Program && $this->firstParameter < 32768
+        return $this->type === SpectrumFileType::Program && $this->firstParameter < 32768
             ? $this->firstParameter
             : null;
     }

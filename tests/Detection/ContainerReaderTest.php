@@ -74,6 +74,13 @@ final class ContainerReaderTest extends TestCase
                 'files' => 628,
             ],
             [
+                'sample' => 'outlet11.OPD',
+                'platform' => Platform::ZxSpectrum,
+                'system' => System::OpusDos,
+                'format' => ContainerFormat::Opd,
+                'files' => 21,
+            ],
+            [
                 'sample' => 'VOZRAZH0.udi',
                 'platform' => Platform::ZxSpectrum,
                 'system' => System::IsDos,

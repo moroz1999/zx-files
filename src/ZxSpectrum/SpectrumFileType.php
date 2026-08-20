@@ -2,12 +2,13 @@
 
 declare(strict_types=1);
 
-namespace ZxFiles\ZxSpectrum\Tape;
+namespace ZxFiles\ZxSpectrum;
 
 /**
- * File type declared by a ROM header block.
+ * The four file types the ZX Spectrum ROM knows. Tape headers, +3DOS headers and the header
+ * Opus DOS writes on SAVE all use the same numbering.
  */
-enum TapeFileType: int
+enum SpectrumFileType: int
 {
     case Program = 0;
     case NumberArray = 1;

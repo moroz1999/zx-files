@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace ZxFiles\ZxSpectrum\Tape;
 
+use ZxFiles\ZxSpectrum\SpectrumFileType;
 use ZxFiles\Binary\Binary;
 
 /**
@@ -27,7 +28,7 @@ final readonly class TapeHeaderReader
         }
 
         $reader = $binary->reader($offset);
-        $type = TapeFileType::tryFrom($reader->readByte());
+        $type = SpectrumFileType::tryFrom($reader->readByte());
         $name = trim($reader->readString(self::NAME_LENGTH));
         $dataLength = $reader->readWord();
         $firstParameter = $reader->readWord();
@@ -37,9 +38,9 @@ final readonly class TapeHeaderReader
             type: $type,
             name: $name,
             dataLength: $dataLength,
-            autoStartLine: $type === TapeFileType::Program ? $firstParameter : null,
-            variableAreaStart: $type === TapeFileType::Program ? $secondParameter : null,
-            startAddress: $type === TapeFileType::Code ? $firstParameter : null,
+            autoStartLine: $type === SpectrumFileType::Program ? $firstParameter : null,
+            variableAreaStart: $type === SpectrumFileType::Program ? $secondParameter : null,
+            startAddress: $type === SpectrumFileType::Code ? $firstParameter : null,
         );
     }
 }
