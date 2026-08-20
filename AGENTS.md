@@ -59,6 +59,7 @@ Read ONLY the documents relevant to your task.
 - **[docs/formats/udi.md](docs/formats/udi.md)** — UDI disk image, raw tracks and protections
 - **[docs/formats/isdos.md](docs/formats/isdos.md)** — IS-DOS blocks, catalogues, segments
 - **[docs/formats/opd.md](docs/formats/opd.md)** — Opus Discovery image and catalogue
+- **[docs/formats/mgt.md](docs/formats/mgt.md)** — MGT/IMG images, GDOS/G+DOS catalogue, chains, allocation maps
 
 ### Backend (PHP)
 - **[docs/php.md](docs/php.md)** — PHP 8.5 standards, composition over inheritance, immutability, type safety, binary parsing rules
@@ -66,6 +67,14 @@ Read ONLY the documents relevant to your task.
 ### Tooling
 - **[docs/testing.md](docs/testing.md)** — PHPUnit setup and sample-based test pattern
 - **[docs/docker.md](docs/docker.md)** — Local PHP/Composer/PHPUnit toolchain in Docker
+
+### Format knowledge
+- Everything known about a container format lives in `docs/formats/`. When a format detail is
+  established — from a specification, a manual, or an experiment on a sample — write it there
+  in the same pass, including what is NOT yet implemented. Nobody should have to find the
+  source twice.
+- Record corrections next to the fact they correct: where a specification and a real image
+  disagree, say which one the code follows and why.
 
 ## COMMANDS
 

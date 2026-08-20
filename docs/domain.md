@@ -18,6 +18,7 @@ See [architecture.md](architecture.md) for implementation details.
 | FDI | Disk image | any — IS-DOS here | `Media\FdiImageReader` + a file system | [fdi.md](formats/fdi.md) |
 | UDI | Disk image | any — IS-DOS here | `Media\UdiImageReader` + a file system | [udi.md](formats/udi.md) |
 | OPD | Disk image | Opus DOS | `ZxSpectrum\OpusDos\OpdParser` | [opd.md](formats/opd.md) |
+| MGT, IMG | Disk image | GDOS / G+DOS | `ZxSpectrum\GDos\` — in progress | [mgt.md](formats/mgt.md) |
 | TAR | Archive | none — paths of its own | `Archive\Tar\TarParser` | [tar.md](formats/tar.md) |
 
 FDI and UDI are the odd ones in that table: they describe a physical floppy and say nothing
