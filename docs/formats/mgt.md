@@ -1,9 +1,10 @@
-# MGT (GDOS / G+DOS)
+# MGT (GDOS / G+DOS / SAMDOS)
 
-A headerless dump of a DISCiPLE or +D disk. The file system on it is GDOS, or G+DOS on the
-+D — the same thing for reading purposes.
+A headerless dump of a DISCiPLE, +D or SAM Coupé disk. The file system on it is GDOS, or
+G+DOS on the +D — the same thing for reading purposes — or SAMDOS, which keeps the same
+records with file types of its own.
 
-Parser: `ZxFiles\ZxSpectrum\GDos\` (**in progress** — see the status note at the end).
+Parser: `ZxFiles\Mgt\MgtParser`.
 
 ## Geometry and image order
 
@@ -218,15 +219,106 @@ the chain terminates at (0, 0) and never revisits a sector
 no sector is claimed by two live entries
 ```
 
-A disk that fails any of these is damaged, or is not a standard GDOS disk.
+A disk that fails any of these is damaged, or is not a standard disk of this family.
 
-## Implementation status
+The sector count is the weakest of the three. The DOS writes the map and the chain as it
+saves; the count is one field, and a tool that builds an image can get it wrong — in
+`samples/MNEDEMO2.DSK` it is one short of both. So the map and the chain are what the parser
+trusts: they decide how many sectors a file has, and the count is only checked for being
+inside the disk.
 
-Written so far: `Media\ImageLayout` and `Media\RawImageReader` (both orderings, geometry from
-the image length), `GDos\GDosFileType`, `GDos\SectorAddress`, `GDos\AllocationBitmap`,
-`GDos\GDosFileHeader`.
+## Recognising one
 
-Still to do: the catalogue reader, the chain walker, `GDosFile` / `GDosVolume` /
-`GDosFileSystem`, registration of `ContainerFormat::Mgt` and `ContainerFormat::Img` with
-`System::GDos`, the validator built from the invariants above, and tests against
-`samples/Outlet (Issue 014).mgt`.
+There is no signature, no geometry, no disk name and no word about which system wrote the
+disk, so all of it is recovered by trying:
+
+1. The length gives the shapes the disk can have. 409 600 bytes is two of them.
+2. The image is read in the parser's own ordering — one parser per ordering — and the
+   catalogue is checked: every used record must name a sector count that fits the disk, a
+   first sector inside the data area, a name without control bytes, and an allocation that
+   no other record claims. A blank image cannot pass, since every record is zero; an empty
+   disk is therefore not claimed, which costs nothing because it holds nothing.
+3. The file types name the system: GDOS owns everything up to 13, SAMDOS everything from 16.
+   Each is asked in turn, and the first that finds a file of its own claims the disk — which
+   is where the reported platform and system come from. A catalogue of nothing but erased or
+   unknown records is claimed by neither.
+4. The reading is `Certain` only when every file walks its chain to its end and reaches
+   exactly the sectors its own map claims, and `Probable` otherwise.
+
+Step 4 is what settles the ordering and the ambiguous length, and it is needed: the
+catalogue alone does not always do it. In `samples/Outlet (Issue 014).mgt` side 1 of the
+first cylinders is empty, so reading that image in the `.img` order finds the same 25
+records — the empty tracks fall where the unused slots would be — and only the chains,
+which then run into the wrong tracks, show the reading to be wrong. The SAM sample, whose
+one record lives in the first sector of all, survives the wrong order the same way.
+
+## Erased records
+
+Erasing sets the type to zero and leaves the record intact, so an erased file is still
+listed, as `isDeleted`. Its map and chain are not: the sectors it names may already belong
+to another file. That is why erased records are left out of the free space count, out of the
+overlap check, and out of the confirmation above.
+
+## SAM Coupé disks
+
+SAMDOS and MasterDOS put the same file system on the same 819 200 byte image, in the `.mgt`
+ordering but usually named `.dsk`. Directory, allocation maps and sector chains are identical
+to GDOS — only the type numbers and the length rules differ.
+
+| Type | Meaning | | Type | Meaning |
+|-----:|---------|-|-----:|---------|
+| 16 | SAM BASIC | | 19 | SAM CODE |
+| 17 | SAM numeric array | | 20 | SAM SCREEN$ |
+| 18 | SAM string array | | 21 | MasterDOS subdirectory |
+
+A SAM file carries no ZX header, and its length is a page count plus a remainder, because SAM
+memory is paged in 16K:
+
+```
+length  = pages * 16384 + modulo
+sectors = ceil((9 + length) / 510)
+```
+
+It is recorded twice. In the catalogue entry, where GDOS keeps its type metadata:
+
+| Offset | Size | Field |
+|--------|------|-------|
+| `236` | 1 | Start page |
+| `237` | 2 | Start address within the page |
+| `239` | 1 | Pages in the length |
+| `240` | 2 | Length modulo 16 384 |
+| `242` | 3 | Execute address: page, then offset; `FF FF FF` when there is none |
+
+And as a nine byte header in front of the file itself — the same fields, in another order:
+
+| Offset | Size | Field |
+|--------|------|-------|
+| `0` | 1 | File type, the number the record carries |
+| `1` | 2 | Length modulo 16 384 |
+| `3` | 2 | Start address within the page |
+| `5` | 2 | Unused |
+| `7` | 1 | Pages in the length |
+| `8` | 1 | Start page |
+
+Both are read by the same parser, which reports `Platform::SamCoupe` and `System::SamDos`.
+A SAM image is usually named `.dsk`, which says nothing — the ordering is the `.mgt` one and
+the format is reported as MGT.
+
+`samples/MNEDEMO2.DSK` holds one type 19 file: 9 pages plus 6 898 bytes = 154 354, stored as
+154 363 bytes over 303 sectors, and the 167 bytes left in the last sector are zero padding.
+Its allocation map holds 303 bits and its chain walks 303 sectors, but the record's sector
+count says 302. The count is the field that is wrong, so the map and the chain are what a
+reader should trust. Only type 19 is confirmed by that sample; the rest of the table comes
+from the SAMDOS documentation.
+
+## What is not implemented
+
+- The single density DISCiPLE format with 256 byte sectors. It is a different geometry, and
+  guessing at it from an ordinary `.mgt` would be wrong.
+- MasterDOS beyond what it shares with SAMDOS: its subdirectories (type 21) are listed as
+  files, its timestamps are not read, and a disk of its own is reported as SAMDOS, since
+  nothing on it says which of the two wrote it.
+- SAM types other than 19 are read as documented above but are not covered by a sample.
+- UNI-DOS subdirectories (types 12 and 13) are listed as files, not walked as directories.
+- The OPENTYPE and SPECIAL length rules are implemented as documented above but are not
+  covered by a sample; `samples/Outlet (Issue 014).mgt` holds only BASIC and CODE files.

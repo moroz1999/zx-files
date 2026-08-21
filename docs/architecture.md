@@ -35,6 +35,10 @@ its own namespace and is **injected**, never inherited.
 | `ZxFiles\ZxSpectrum\Plus3Dos\` | DSK parser, +3DOS disk specification and file headers |
 | `ZxFiles\ZxSpectrum\IsDos\` | IS-DOS file system: boot block, block device, catalogues, segments |
 | `ZxFiles\ZxSpectrum\OpusDos\` | Opus Discovery: OPD images and their catalogue |
+| `ZxFiles\ZxSpectrum\MDos\` | MDOS on a Didaktik D40 or D80: boot sector, FAT, catalogue |
+| `ZxFiles\Mgt\` | The MGT disk file system engine: MGT, IMG and SAM images, the catalogue, its allocation maps and sector chains |
+| `ZxFiles\ZxSpectrum\GDos\` | What GDOS and G+DOS made of those records: their file types and ZX Spectrum headers |
+| `ZxFiles\SamCoupe\SamDos\` | What SAMDOS and MasterDOS made of them: SAM file types and paged lengths |
 | `ZxFiles\ZxSpectrum\Tape\` | TAP and TZX parsers, block reading, tape file model |
 | `ZxFiles\Archive\Tar\` | TAR archive parser |
 | `ZxFiles\Detection\` | `ContainerReader`, `Detection`, `DetectedContainer`, `Confidence` |
@@ -120,6 +124,10 @@ Four image kinds exist so far:
 
 - **`RawSectorImage`** — the bytes are a straight dump of the surface, so an address is a
   multiplication. TRD today, the SAM Coupé 800K formats later.
+- **`RawImageReader`** — the same straight dump, read as a `SectorImage`. Nothing in such a
+  file declares its geometry, so the reader is told: cylinders, heads, sectors, and an
+  `ImageLayout` saying whether the sides alternate cylinder by cylinder or follow one
+  another whole. That layout is the whole difference between an MGT and an IMG.
 - **`DskImageReader` / `DskSectorImage`** — CPCEMU images, where every track carries a
   descriptor and every sector an id. Nothing can be located by multiplication; sectors are
   addressed by id, which is what lets the same reader serve +3 disks numbering from 1 and
@@ -262,6 +270,64 @@ and Opus all use the same four types.
 
 ---
 
+## `ZxFiles\Mgt`
+
+The file system MGT sold to two computers: GDOS and G+DOS on a DISCiPLE or +D, SAMDOS and
+MasterDOS on a SAM Coupé. The catalogue, the 195 byte allocation maps and the sector chains
+are the same on all of them — only the file types differ, and with them where a length is
+written.
+
+So the engine is shared and the difference is injected. `MgtDialect` claims the type numbers
+one system owns and reads the metadata behind them into an `MgtFileInfo`; `MgtFileSystem`
+implements `FileSystemParser` with one dialect, and `MgtParser` builds the surface with a
+`RawImageReader` whose `ImageLayout` says how the image stored the sides. A file system bound
+to no image format, and a parser that knows no file types.
+
+Nothing about the disk is written down anywhere on it — no signature, no geometry, no disk
+name, and no word about which of the two systems wrote it — so all of it is recovered by
+trying:
+
+- The length names the shapes the disk can have (`DiskShape`), and 409 600 bytes is
+  ambiguous between 40 tracks of two sides and 80 of one.
+- The extension is the only hint at the ordering, so one parser is registered per ordering
+  and a single sided disk, where the two are the same file, is settled by the file name in
+  `ContainerReader`. A SAM image is usually named `.dsk` and is ordered like an MGT.
+- Every dialect is asked in turn, and the file types answer: GDOS owns the types up to 13,
+  SAMDOS those from 16. That is what the reported `Platform` and `System` come from.
+- A reading is `Certain` only when every file walks its own chain to the end and reaches
+  exactly the sectors its own map claims. A catalogue may survive the wrong ordering — both
+  samples have empty tracks where the other reading looks — but the chains do not.
+
+The sector count each record also carries is deliberately left out of that: it is one field,
+and `samples/MNEDEMO2.DSK` shows a disk where the DOS wrote the map and the chain correctly
+and something else wrote the count one short.
+
+`MgtGeometry` owns the arithmetic that the fixed 80 entry catalogue and the allocation maps
+depend on: which sector holds entry *n*, and which bit stands for a sector. `SectorChain`
+walks a file, never visiting a sector twice and stopping at the first address that is not a
+data sector, so a damaged pointer cannot loop.
+
+---
+
+## `ZxFiles\ZxSpectrum\MDos`
+
+MDOS on a Didaktik D40 or D80. The one file system here built like MS-DOS: a boot sector, a
+twelve bit FAT chaining the sectors of a file, and a catalogue of 128 fixed records — all of
+it in the first fourteen sectors of the disk.
+
+It is also the one disk here that describes itself. MDOS formats anything from a few tracks
+to eighty, of nine or ten sectors, and writes the geometry into its boot sector, so the
+length of the file proves nothing: an image may be cut short after the last used track, and a
+23 track disk may sit in a file padded to eighty. `MDosParser` therefore reads sector 0
+straight off the binary — it is the first sector whatever the geometry — and builds the
+surface from what it says, instead of guessing shapes from the length as TRD and MGT must.
+
+`MDosGeometry` turns the single number MDOS addresses a sector by into a cylinder, a head and
+a sector id. `FileAllocationTable` owns the twelve bit packing, which restarts in every
+sector and is not the MS-DOS one, and `SectorChain` walks a file without ever visiting a
+sector twice.
+
+---
 ## `ZxFiles\Archive\Tar`
 
 The one container whose directories are real. Every disk system here is flat, so their roots

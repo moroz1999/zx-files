@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace ZxFiles\ZxSpectrum\GDos;
+namespace ZxFiles\Mgt;
 
 /**
- * A sector as GDOS addresses it: the side lives in the top bit of the track byte, and
- * sectors are numbered from one.
+ * A sector as the catalogue addresses it: the side lives in the top bit of the track byte,
+ * and sectors are numbered from one.
  */
 final readonly class SectorAddress
 {

@@ -18,7 +18,8 @@ See [architecture.md](architecture.md) for implementation details.
 | FDI | Disk image | any — IS-DOS here | `Media\FdiImageReader` + a file system | [fdi.md](formats/fdi.md) |
 | UDI | Disk image | any — IS-DOS here | `Media\UdiImageReader` + a file system | [udi.md](formats/udi.md) |
 | OPD | Disk image | Opus DOS | `ZxSpectrum\OpusDos\OpdParser` | [opd.md](formats/opd.md) |
-| MGT, IMG | Disk image | GDOS / G+DOS | `ZxSpectrum\GDos\` — in progress | [mgt.md](formats/mgt.md) |
+| MGT, IMG, SAM DSK | Disk image | GDOS / G+DOS, SAMDOS | `Mgt\MgtParser` | [mgt.md](formats/mgt.md) |
+| D40, D80 | Disk image | MDOS | `ZxSpectrum\MDos\MDosParser` | [d80.md](formats/d80.md) |
 | TAR | Archive | none — paths of its own | `Archive\Tar\TarParser` | [tar.md](formats/tar.md) |
 
 FDI and UDI are the odd ones in that table: they describe a physical floppy and say nothing
@@ -102,6 +103,48 @@ of ZX Spectrum header the tapes use, minus the name; files written as streams ha
 
 ---
 
+## GDOS and SAMDOS Files
+
+The DISCiPLE, the +D and the SAM Coupé share a file system of fixed proportions: 80
+catalogue records and no more, on four tracks that are never anything else. A record
+carries a type, a ten byte name with nothing hidden in it, the number of sectors the file
+takes, and a map of the sectors themselves — there is no global allocation map, so free
+space is every data sector that no record claims.
+
+Files are chained, not contiguous: each sector keeps 510 bytes and points at the next one.
+Deleting sets the type to zero and leaves the record where it was, so an erased file is
+still listed, with the caveat that the space it names may already belong to another file.
+
+BASIC, arrays, CODE and SCREEN$ begin with a nine byte header that the catalogue repeats,
+which is what gives an exact length; a 48K snapshot is always the whole of the RAM;
+OPENTYPE counts across three bytes because it exists for files past 64K; and SPECIAL
+declares nothing at all, so its whole allocation is what an honest extractor reports.
+
+The SAM Coupé kept the same records and numbered its own types from 16, so a type is what
+tells one computer's disk from the other's. A SAM file has no ZX header: its length is a
+count of 16K pages and a remainder, which the record holds along with the page and address
+the file loads at, and the file repeats all of it in a nine byte header of its own.
+
+Neither system records a disk name.
+
+---
+
+## MDOS Files
+
+The Didaktik D40 and D80 keep a file system of their own, and the only one here that looks
+like MS-DOS: a disk that names itself, a FAT that chains the sectors of a file, and a
+catalogue of 128 records. A record carries a ten character name, one letter of type that is
+shown as an extension after a dot — `P` for a BASIC program, `B` for bytes, `N` and `C` for
+arrays, `S` for a snapshot, `Q` for a sequence — the length, and what the ZX Spectrum header
+would have said: a start address, or the line a program starts itself at.
+
+Nothing is written in front of the file, so what a record describes is what the sectors hold.
+Erasing overwrites the record instead of marking it, so an MDOS disk lists no deleted files.
+
+The type is shown rather than interpreted, so a program may write a letter of its own; those
+files come out with an unknown type and their letter kept as the extension.
+
+---
 ## Tape Files
 
 A tape holds a flat sequence of blocks. The ZX Spectrum ROM loading scheme pairs blocks: a 17-byte **header block** followed by a **data block**. The header declares:

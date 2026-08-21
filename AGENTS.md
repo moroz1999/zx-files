@@ -60,6 +60,7 @@ Read ONLY the documents relevant to your task.
 - **[docs/formats/isdos.md](docs/formats/isdos.md)** — IS-DOS blocks, catalogues, segments
 - **[docs/formats/opd.md](docs/formats/opd.md)** — Opus Discovery image and catalogue
 - **[docs/formats/mgt.md](docs/formats/mgt.md)** — MGT/IMG images, GDOS/G+DOS catalogue, chains, allocation maps
+- **[docs/formats/d80.md](docs/formats/d80.md)** — D40/D80 images, MDOS boot sector, FAT and catalogue
 
 ### Backend (PHP)
 - **[docs/php.md](docs/php.md)** — PHP 8.5 standards, composition over inheritance, immutability, type safety, binary parsing rules

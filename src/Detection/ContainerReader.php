@@ -13,7 +13,9 @@ use ZxFiles\Platform;
 use ZxFiles\System;
 use ZxFiles\Media\FdiImageReader;
 use ZxFiles\Media\UdiImageReader;
+use ZxFiles\Mgt\MgtParser;
 use ZxFiles\ZxSpectrum\IsDos\IsDosFileSystem;
+use ZxFiles\ZxSpectrum\MDos\MDosParser;
 use ZxFiles\ZxSpectrum\OpusDos\OpdParser;
 use ZxFiles\ZxSpectrum\Plus3Dos\DskParser;
 use ZxFiles\ZxSpectrum\Tape\TapParser;
@@ -48,6 +50,9 @@ final readonly class ContainerReader
             new TzxParser(),
             new TarParser(),
             new OpdParser(),
+            new MgtParser(),
+            new MgtParser(ContainerFormat::Img),
+            new MDosParser(),
             new DskParser(),
             new DiskImageParser(new FdiImageReader(), $fileSystems, ContainerFormat::Fdi),
             new DiskImageParser(new UdiImageReader(), $fileSystems, ContainerFormat::Udi),

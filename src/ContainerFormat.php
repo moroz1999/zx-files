@@ -18,6 +18,9 @@ enum ContainerFormat: string
     case Fdi = 'fdi';
     case Udi = 'udi';
     case Opd = 'opd';
+    case Mgt = 'mgt';
+    case D80 = 'd80';
+    case Img = 'img';
 
     public function label(): string
     {
@@ -31,6 +34,9 @@ enum ContainerFormat: string
             self::Fdi => 'FDI disk image',
             self::Udi => 'UDI disk image',
             self::Opd => 'OPD disk image',
+            self::Mgt => 'MGT disk image',
+            self::D80 => 'D40/D80 disk image',
+            self::Img => 'IMG disk image',
         };
     }
 
@@ -50,6 +56,8 @@ enum ContainerFormat: string
             // Opus images are published under either name.
             'opu' => self::Opd,
             'edsk' => self::Dsk,
+            // The same image under either drive's name: D40 reaches 40 tracks, D80 eighty.
+            'd40' => self::D80,
             default => null,
         };
     }

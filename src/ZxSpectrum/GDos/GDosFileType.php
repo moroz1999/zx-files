@@ -7,8 +7,8 @@ namespace ZxFiles\ZxSpectrum\GDos;
 use ZxFiles\ZxSpectrum\SpectrumFileType;
 
 /**
- * File types of GDOS and G+DOS. Types 12 and 13 were added by UNI-DOS; anything above that
- * belongs to SAM Coupé extensions of the same file system.
+ * File types of GDOS and G+DOS. Types 12 and 13 were added by UNI-DOS; the numbering carries
+ * on above them on the SAM Coupé, in SamCoupe\SamDos\SamFileType.
  */
 enum GDosFileType: int
 {

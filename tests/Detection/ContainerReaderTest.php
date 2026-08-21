@@ -81,11 +81,34 @@ final class ContainerReaderTest extends TestCase
                 'files' => 21,
             ],
             [
+                'sample' => 'Outlet (Issue 014).mgt',
+                'platform' => Platform::ZxSpectrum,
+                'system' => System::GDos,
+                'format' => ContainerFormat::Mgt,
+                'files' => 25,
+            ],
+            [
+                // A SAM Coupé disk: the same image and catalogue, read by its file types.
+                'sample' => 'MNEDEMO2.DSK',
+                'platform' => Platform::SamCoupe,
+                'system' => System::SamDos,
+                'format' => ContainerFormat::Mgt,
+                'files' => 1,
+            ],
+            [
                 'sample' => 'VOZRAZH0.udi',
                 'platform' => Platform::ZxSpectrum,
                 'system' => System::IsDos,
                 'format' => ContainerFormat::Udi,
                 'files' => 211,
+            ],
+            [
+                // A Didaktik disk: MDOS reads its geometry off the boot sector, not the size.
+                'sample' => 'ZX602.d80',
+                'platform' => Platform::ZxSpectrum,
+                'system' => System::MDos,
+                'format' => ContainerFormat::D80,
+                'files' => 56,
             ],
             [
                 'sample' => 'plus3 games1.dsk',
