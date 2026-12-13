@@ -11,12 +11,14 @@ use ZxFiles\ContainerParser;
 use ZxFiles\Exception\UnsupportedContainerException;
 use ZxFiles\Platform;
 use ZxFiles\System;
+use ZxFiles\Media\DskImageReader;
 use ZxFiles\Media\FdiImageReader;
 use ZxFiles\Media\UdiImageReader;
 use ZxFiles\Mgt\MgtParser;
 use ZxFiles\ZxSpectrum\IsDos\IsDosFileSystem;
 use ZxFiles\ZxSpectrum\MDos\MDosParser;
 use ZxFiles\ZxSpectrum\OpusDos\OpdParser;
+use ZxFiles\ZxSpectrum\KDos\KDosFileSystem;
 use ZxFiles\ZxSpectrum\Plus3Dos\DskParser;
 use ZxFiles\ZxSpectrum\Tape\TapParser;
 use ZxFiles\ZxSpectrum\Tape\TzxParser;
@@ -54,6 +56,8 @@ final readonly class ContainerReader
             new MgtParser(ContainerFormat::Img),
             new MDosParser(),
             new DskParser(),
+            // K-DOS disks are DSK images too, numbered from sector 0, which no Amstrad format is
+            new DiskImageParser(new DskImageReader(), [new KDosFileSystem()], ContainerFormat::Kdi),
             new DiskImageParser(new FdiImageReader(), $fileSystems, ContainerFormat::Fdi),
             new DiskImageParser(new UdiImageReader(), $fileSystems, ContainerFormat::Udi),
             new TrdParser(),

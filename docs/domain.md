@@ -20,6 +20,7 @@ See [architecture.md](architecture.md) for implementation details.
 | OPD | Disk image | Opus DOS | `ZxSpectrum\OpusDos\OpdParser` | [opd.md](formats/opd.md) |
 | MGT, IMG, SAM DSK | Disk image | GDOS / G+DOS, SAMDOS | `Mgt\MgtParser` | [mgt.md](formats/mgt.md) |
 | D40, D80 | Disk image | MDOS | `ZxSpectrum\MDos\MDosParser` | [d80.md](formats/d80.md) |
+| KDI, K-DOS DSK | Disk image | K-DOS | `ZxSpectrum\KDos\KDosFileSystem` | [kdi.md](formats/kdi.md) |
 | TAR | Archive | none — paths of its own | `Archive\Tar\TarParser` | [tar.md](formats/tar.md) |
 
 FDI and UDI are the odd ones in that table: they describe a physical floppy and say nothing
@@ -143,6 +144,15 @@ Erasing overwrites the record instead of marking it, so an MDOS disk lists no de
 
 The type is shown rather than interpreted, so a program may write a letter of its own; those
 files come out with an unknown type and their letter kept as the extension.
+
+---
+
+## K-DOS Files
+
+The Kempston Disc keeps a flat catalogue of 144 records on one track. A record carries a ten
+character name with no extension, the type of a ZX Spectrum tape header, the length, the
+autostart line of a program or the load address of code, and the first of the contiguous
+1 KB blocks the file fills. Nothing is written in front of the file.
 
 ---
 ## Tape Files

@@ -21,6 +21,7 @@ enum System: string
     case OpusDos = 'opus-dos';
     case GDos = 'g-dos';
     case MDos = 'm-dos';
+    case KDos = 'k-dos';
     /** An archive that carries paths of its own instead of a file system. */
     case None = 'none';
 
@@ -38,6 +39,7 @@ enum System: string
             self::OpusDos => 'Opus DOS',
             self::GDos => 'GDOS',
             self::MDos => 'MDOS',
+            self::KDos => 'K-DOS',
             self::None => 'no file system',
         };
     }

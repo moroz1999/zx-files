@@ -10,6 +10,7 @@ their metadata. Requires **PHP 8.5**.
 * DSK (+3DOS, CP/M file system)
 * FDI, UDI (physical disk images — IS-DOS file system, including protected disks)
 * OPD / OPU (Opus Discovery)
+* KDI (Kempston Disc, K-DOS)
 
 ## Tape images:
 * TAP
@@ -73,7 +74,7 @@ use ZxFiles\Basic\BasicProgramParser;
 echo (new BasicProgramParser())->parse($file->contents())->toText();
 ```
 
-Supported so far: ZX Spectrum with TR-DOS, +3DOS, IS-DOS, Opus DOS and ROM tapes. The namespace layout is
+Supported so far: ZX Spectrum with TR-DOS, +3DOS, IS-DOS, Opus DOS, K-DOS and ROM tapes. The namespace layout is
 `<Platform>\<System>\`, so SAM Coupé, +3DOS, IS-DOS, CP/M and Opus DOS fit alongside without
 disturbing what is there.
 

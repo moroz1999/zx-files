@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace ZxFiles\Media;
 
+use Override;
 use ZxFiles\Binary\Binary;
 use ZxFiles\Binary\BinarySlice;
 
@@ -13,7 +14,7 @@ use ZxFiles\Binary\BinarySlice;
  *
  * @internal
  */
-final readonly class DskSectorImage
+final readonly class DskSectorImage implements SectorImage
 {
     /**
      * @param array<string, DskTrack> $tracks keyed by "track:side"
@@ -21,9 +22,15 @@ final readonly class DskSectorImage
     public function __construct(
         private Binary $binary,
         private array $tracks,
-        public int $trackCount,
-        public int $sideCount,
+        public int $cylinders,
+        public int $heads,
     ) {
+    }
+
+    #[Override]
+    public function sectorIds(int $cylinder, int $head): array
+    {
+        return $this->track($cylinder, $head)?->sectorIds() ?? [];
     }
 
     public function track(int $track, int $side): ?DskTrack
@@ -31,9 +38,10 @@ final readonly class DskSectorImage
         return $this->tracks[$track . ':' . $side] ?? null;
     }
 
-    public function sector(int $track, int $side, int $sectorId): ?BinarySlice
+    #[Override]
+    public function sector(int $cylinder, int $head, int $sectorId): ?BinarySlice
     {
-        $sector = $this->track($track, $side)?->sectors[$sectorId] ?? null;
+        $sector = $this->track($cylinder, $head)?->sectors[$sectorId] ?? null;
         if ($sector === null) {
             return null;
         }

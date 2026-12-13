@@ -36,6 +36,7 @@ its own namespace and is **injected**, never inherited.
 | `ZxFiles\ZxSpectrum\IsDos\` | IS-DOS file system: boot block, block device, catalogues, segments |
 | `ZxFiles\ZxSpectrum\OpusDos\` | Opus Discovery: OPD images and their catalogue |
 | `ZxFiles\ZxSpectrum\MDos\` | MDOS on a Didaktik D40 or D80: boot sector, FAT, catalogue |
+| `ZxFiles\ZxSpectrum\KDos\` | K-DOS on a Kempston Disc: information sector, catalogue, contiguous blocks |
 | `ZxFiles\Mgt\` | The MGT disk file system engine: MGT, IMG and SAM images, the catalogue, its allocation maps and sector chains |
 | `ZxFiles\ZxSpectrum\GDos\` | What GDOS and G+DOS made of those records: their file types and ZX Spectrum headers |
 | `ZxFiles\SamCoupe\SamDos\` | What SAMDOS and MasterDOS made of them: SAM file types and paged lengths |
@@ -131,7 +132,8 @@ Four image kinds exist so far:
 - **`DskImageReader` / `DskSectorImage`** — CPCEMU images, where every track carries a
   descriptor and every sector an id. Nothing can be located by multiplication; sectors are
   addressed by id, which is what lets the same reader serve +3 disks numbering from 1 and
-  Amstrad media numbering from `0x41` or `0xC1`.
+  Amstrad media numbering from `0x41` or `0xC1`. It is also a `MediaImageReader`, so a file system that
+  is not CP/M, such as K-DOS, reads a DSK through `DiskImageParser` like an FDI.
 - **`FdiImageReader`** — a physical floppy described sector by sector: id, size, flags and
   an offset per sector. Holds layouts a TRD dump cannot, such as the 5 × 1024 byte tracks of
   an IS-DOS disk numbered 1, 2, 3, 4, 9.
@@ -326,6 +328,18 @@ surface from what it says, instead of guessing shapes from the length as TRD and
 a sector id. `FileAllocationTable` owns the twelve bit packing, which restarts in every
 sector and is not the MS-DOS one, and `SectorChain` walks a file without ever visiting a
 sector twice.
+
+---
+
+## `ZxFiles\ZxSpectrum\KDos`
+
+K-DOS on a Kempston Disc, a `FileSystemParser` over any `SectorImage`; in practice a DSK,
+through `DiskImageParser` with `DskImageReader` as the `Kdi` format. The catalogue track is
+fixed and files are contiguous, so `KDosGeometry` maps a block to two logical sectors and a
+logical sector to a cylinder, head and sector id, and nothing else is needed: no allocation
+chain, no map to agree with. `InformationSector` gives the geometry the disk states, which
+is also how it is recognised. A file's sectors are gathered up to the first the disk lacks,
+so a record pointing off the disk yields a truncated file.
 
 ---
 ## `ZxFiles\Archive\Tar`

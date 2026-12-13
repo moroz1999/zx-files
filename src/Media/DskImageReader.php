@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace ZxFiles\Media;
 
+use Override;
 use ZxFiles\Binary\Binary;
 
 /**
@@ -12,7 +13,7 @@ use ZxFiles\Binary\Binary;
  *
  * @internal
  */
-final readonly class DskImageReader
+final readonly class DskImageReader implements MediaImageReader
 {
     public const string SIGNATURE = 'MV - CPC';
     public const string EXTENDED_SIGNATURE = 'EXTENDED CPC DSK File';
@@ -31,12 +32,14 @@ final readonly class DskImageReader
     private const int SECTOR_ENTRY_LENGTH = 8;
     private const string TRACK_SIGNATURE = 'Track-Info';
 
+    #[Override]
     public function supports(Binary $binary): bool
     {
         return $this->isExtended($binary)
             || $binary->slice(0, strlen(self::SIGNATURE)) === self::SIGNATURE;
     }
 
+    #[Override]
     public function read(Binary $binary): DskSectorImage
     {
         $extended = $this->isExtended($binary);

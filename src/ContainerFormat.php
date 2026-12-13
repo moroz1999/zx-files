@@ -21,6 +21,7 @@ enum ContainerFormat: string
     case Mgt = 'mgt';
     case D80 = 'd80';
     case Img = 'img';
+    case Kdi = 'kdi';
 
     public function label(): string
     {
@@ -37,6 +38,7 @@ enum ContainerFormat: string
             self::Mgt => 'MGT disk image',
             self::D80 => 'D40/D80 disk image',
             self::Img => 'IMG disk image',
+            self::Kdi => 'KDI disk image',
         };
     }
 
